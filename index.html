@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Santo Antão &amp; São Vicente – Tűpontos OSM térkép (2027. febr. 13–24.)</title>
+<title>Santo Antão &amp; São Vicente – Túraútvonal &amp; OSM Térkép (2027. febr. 13–24.)</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -62,7 +62,7 @@
   .tb-title {
     font-weight: 700;
     font-size: 13px;
-    margin-right: 6px;
+    margin-right: 4px;
     white-space: nowrap;
   }
   .pill {
@@ -90,10 +90,13 @@
     line-height: 1.25;
   }
   .tb-btn:hover { background: #334155; }
+  .tb-btn:disabled { opacity: 0.55; cursor: wait; }
   .tb-btn.active { background: var(--accent); border-color: #38bdf8; color: #fff; }
   .tb-btn.edit-on { background: #2563eb; border-color: #93c5fd; color: #fff; }
   .tb-btn.highlight { background: #0f766e; border-color: #2dd4bf; }
   .tb-btn.highlight:hover { background: #115e59; }
+  .tb-btn.gpx-btn { background: #6d28d9; border-color: #c4b5fd; }
+  .tb-btn.gpx-btn:hover { background: #5b21b6; }
   .tb-sep { width: 1px; height: 18px; background: #475569; margin: 0 2px; }
   .tb-spacer { flex: 1; }
   .z-label { font-size: 10.5px; color: #94a3b8; margin-right: 2px; font-weight: 600; }
@@ -225,7 +228,15 @@
   .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(2,132,199,.18); }
   .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
   .card-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
-  .card-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .card-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .route-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 4px;
+    border-radius: 2px;
+    vertical-align: middle;
+    margin-right: 5px;
+  }
   .badge {
     font-size: 9.5px;
     font-weight: 700;
@@ -247,7 +258,7 @@
     display: flex;
     gap: 5px;
     flex-wrap: wrap;
-    margin-top: 5px;
+    margin-top: 6px;
   }
   .mini-btn {
     border: 1px solid #cbd5e1;
@@ -262,6 +273,20 @@
     display: inline-block;
   }
   .mini-btn:hover { background: #e2e8f0; }
+  .log-box {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    line-height: 1.45;
+    padding: 7px 8px;
+    border-radius: 6px;
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-top: 6px;
+  }
 
   /* TÉRKÉPKONTÉNER */
   #map-wrap {
@@ -275,13 +300,14 @@
     -webkit-user-select: none;
   }
   #map-wrap.grabbing { cursor: grabbing; }
-  #tile-layer {
+  #tile-layer, #overlay-tile-layer {
     position: absolute;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
-    z-index: 1;
   }
+  #tile-layer { z-index: 1; }
+  #overlay-tile-layer { z-index: 2; }
   .map-tile {
     position: absolute;
     width: 256px;
@@ -303,7 +329,7 @@
     z-index: 5;
   }
 
-  /* PIN: a középső pont pontosan (0,0)-nál áll = hajszálpontos pozíció */
+  /* PIN */
   .pin {
     position: absolute;
     width: 0;
@@ -368,16 +394,16 @@
     left: 50%;
     transform: translateX(-50%);
     z-index: 25;
-    background: rgba(15,23,42,.92);
+    background: rgba(15,23,42,.93);
     color: #fff;
     padding: 7px 12px;
     border-radius: 8px;
     font-size: 11.5px;
-    max-width: min(560px, calc(100% - 24px));
+    max-width: min(600px, calc(100% - 24px));
     text-align: center;
     box-shadow: 0 4px 12px rgba(0,0,0,.28);
     display: none;
-    line-height: 1.35;
+    line-height: 1.4;
   }
   #banner.show { display: block; }
   #banner.warn { background: #92400e; }
@@ -437,17 +463,20 @@
     left: 10px;
     bottom: 38px;
     z-index: 20;
-    background: rgba(255,255,255,.94);
+    background: rgba(255,255,255,.95);
     border: 1px solid #cbd5e1;
     border-radius: 8px;
-    padding: 6px 9px;
+    padding: 7px 10px;
     font-size: 10.5px;
     line-height: 1.5;
     box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    max-width: 245px;
   }
+  .lg-title { font-weight: 800; font-size: 10px; color: #334155; text-transform: uppercase; letter-spacing: .03em; margin-top: 4px; }
+  .lg-title:first-child { margin-top: 0; }
   .lg-row { display: flex; align-items: center; gap: 6px; }
-  .lg-sw { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); display: inline-block; }
-  .lg-ln { width: 18px; height: 0; border-top: 2.5px solid #ea580c; display: inline-block; }
+  .lg-sw { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); display: inline-block; flex-shrink: 0; }
+  .lg-ln { width: 18px; height: 0; border-top: 3px solid #ea580c; display: inline-block; flex-shrink: 0; }
 
   #popup {
     position: absolute;
@@ -526,25 +555,29 @@
       <button class="tb-btn active" id="layer-osm">OSM</button>
       <button class="tb-btn" id="layer-topo">Topo</button>
       <button class="tb-btn" id="layer-sat">Műhold</button>
+      <button class="tb-btn" id="btn-waymarked" title="Átlátszó Waymarked Trails jelzett túraút-réteg (Overpass nélkül)">Jelzett utak</button>
       <div class="tb-sep"></div>
-      <button class="tb-btn highlight" id="btn-sync">OSM élő szinkron</button>
-      <button class="tb-btn" id="btn-edit">Pinpoint szerkesztés: KI</button>
-      <button class="tb-btn" id="btn-connectors">Vázlatos túrakapcsolat: KI</button>
+      <button class="tb-btn active" id="btn-connectors">Túravonalak: BE</button>
+      <button class="tb-btn highlight" id="btn-sync">OSM pontszinkron</button>
+      <button class="tb-btn" id="btn-trails-view" title="Csak a képernyőn látható terület valódi OSM gyalogösvényeinek letöltése">Nézet ösvényei</button>
+      <button class="tb-btn" id="btn-edit">Pinpoint: KI</button>
       <div class="tb-spacer"></div>
+      <button class="tb-btn gpx-btn" id="btn-gpx-in">GPX import</button>
+      <input type="file" id="file-gpx" accept=".gpx,.xml" style="display:none">
       <button class="tb-btn" id="btn-gpx">GPX export</button>
-      <button class="tb-btn" id="btn-save">JSON mentés</button>
-      <button class="tb-btn" id="btn-load">Betöltés</button>
+      <button class="tb-btn" id="btn-save">JSON</button>
+      <button class="tb-btn" id="btn-load">Betölt</button>
       <input type="file" id="file-load" accept=".json" style="display:none">
     </div>
     <div class="tb-row" id="zoom-bar">
       <span class="z-label">Nézet:</span>
       <button class="tb-btn" data-view="both">Mindkét sziget</button>
-      <button class="tb-btn" data-view="santo">Santo Antão</button>
+      <button class="tb-btn active" data-view="santo">Santo Antão</button>
       <button class="tb-btn" data-view="vicente">São Vicente</button>
-      <button class="tb-btn active" data-view="cruzinha">Cruzinha (z15)</button>
-      <button class="tb-btn" data-view="northcoast">Ponta do Sol – Fontainhas</button>
+      <button class="tb-btn" data-view="northcoast">Ponta do Sol – Cruzinha</button>
       <button class="tb-btn" data-view="paul">Cova – Paúl – Xóxó</button>
       <button class="tb-btn" data-view="tarrafal">Tarrafal – Monte Trigo</button>
+      <button class="tb-btn" data-view="cruzinha">Cruzinha (z15)</button>
       <button class="tb-btn" data-view="mindelo">Mindelo</button>
     </div>
   </div>
@@ -559,12 +592,12 @@
         <div id="nom-results"></div>
       </div>
       <div id="tabs">
-        <button class="tab-btn active" data-tab="all">Helyek</button>
-        <button class="tab-btn" data-tab="hikes">Túrák</button>
-        <button class="tab-btn" data-tab="stays">Szállás &amp; Étterem</button>
-        <button class="tab-btn" data-tab="status">Pontosság</button>
+        <button class="tab-btn active" data-tab="hikes">Túrák</button>
+        <button class="tab-btn" data-tab="all">Helyek</button>
+        <button class="tab-btn" data-tab="stays">Szállás/Étel</button>
+        <button class="tab-btn" data-tab="status">Pontosság &amp; Hiba</button>
       </div>
-      <div id="cat-bar">
+      <div id="cat-bar" style="display:none">
         <button class="cat-btn active" data-cat="all">Összes</button>
         <button class="cat-btn" data-cat="village">Falu / Bázis</button>
         <button class="cat-btn" data-cat="nature">Természet / Kilátó</button>
@@ -578,16 +611,23 @@
 
     <div id="map-wrap">
       <div id="tile-layer"></div>
+      <div id="overlay-tile-layer"></div>
       <svg id="route-layer"></svg>
       <div id="marker-layer"></div>
       <div id="banner"></div>
 
       <div id="legend">
-        <div class="lg-row"><span class="lg-sw" style="background:#16a34a"></span>OSM élő / tűpontos falu v. hely</div>
-        <div class="lg-row"><span class="lg-sw" style="background:#2563eb"></span>Kézzel a feliratra húzva (mentve)</div>
-        <div class="lg-row"><span class="lg-sw" style="background:#d97706"></span>Kb. indulópont (szinkronra vár)</div>
-        <div class="lg-row"><span class="lg-ln" style="border-color:#ea580c"></span>Valódi OSM túraösvények</div>
+        <div class="lg-title">Túra-irányvonalak (megállók közt)</div>
+        <div class="lg-row"><span class="lg-ln" style="border-color:#e11d48"></span>Ponta do Sol → Cruzinha</div>
+        <div class="lg-row"><span class="lg-ln" style="border-color:#16a34a"></span>Cova → Paúl-völgy → Pombas</div>
+        <div class="lg-row"><span class="lg-ln" style="border-color:#7c3aed"></span>Cova → Rabo Curto → Xóxó</div>
+        <div class="lg-row"><span class="lg-ln" style="border-color:#d97706"></span>Tarrafal → Monte Trigo</div>
+        <div class="lg-row"><span class="lg-ln" style="border-color:#0f766e"></span>São Vicente körtúra</div>
         <div class="lg-row"><span class="lg-ln" style="border-color:#0284c7;border-top-style:dashed"></span>Komp / halászcsónak</div>
+        <div class="lg-row"><span class="lg-ln" style="border-color:#ea580c;border-top-style:dotted"></span>Valódi OSM ösvények</div>
+        <div class="lg-row"><span class="lg-ln" style="border-color:#db2777"></span>Importált GPX nyomvonal</div>
+        <div class="lg-title">Pontok</div>
+        <div class="lg-row"><span class="lg-sw" style="background:#16a34a"></span>OSM pontos · <span class="lg-sw" style="background:#2563eb"></span>Kézi · <span class="lg-sw" style="background:#d97706"></span>Kb.</div>
       </div>
 
       <div id="zoom-controls">
@@ -597,7 +637,7 @@
 
       <div id="popup"></div>
       <div id="coords-pill">–</div>
-      <div id="attribution">© OpenStreetMap / OpenTopoMap / Esri</div>
+      <div id="attribution">© OpenStreetMap / OpenTopoMap / Waymarked Trails / Esri</div>
     </div>
   </div>
 </div>
@@ -608,6 +648,7 @@
 
   const TILE = 256;
   const STORAGE_KEY = 'cv_tupontos_v1';
+  const GPX_STORAGE_KEY = 'cv_tupontos_gpx_v1';
 
   const CAT_COLORS = {
     village: '#0f766e',
@@ -626,12 +667,11 @@
     transport: 'Közlekedés'
   };
 
-  /* Valamennyi kiindulási érték CSAK durva tájékozódó pont (~kb.) –
-     a tényleges tűpontos pozíciókat az élő OSM Overpass / Nominatim szinkron
-     vagy a kézi ráhúzás (Pinpoint szerkesztés) állítja be és menti el. */
+  /* Durva kiindulási értékek (~kb.) – az OSM pontszinkron (Overpass / Nominatim)
+     vagy a kézi ráhúzás (Pinpoint) teszi tűpontossá. */
   const DEFAULT_POINTS = [
     // SANTO ANTÃO – FALVAK ÉS TÚRAPONTOK
-    { id: 'cruzinha', name: 'Cruzinha da Garça', island: 'Santo Antão', cat: 'village', lat: 17.1695, lon: -25.1555, source: 'approx', preferPlace: true, osmNames: ['cruzinha da garca', 'cruzinha', 'cruzinha de garca'], desc: 'Csendes, „világ vége” óceánparti halászfalu a Ponta do Sol–Cruzinha part menti túra klasszikus végpontjaként. Az északi parton télen erős a hullámzás és a szél.' },
+    { id: 'cruzinha', name: 'Cruzinha da Garça', island: 'Santo Antão', cat: 'village', lat: 17.1695, lon: -25.1555, source: 'approx', preferPlace: true, osmNames: ['cruzinha da garca', 'cruzinha', 'cruzinha de garca'], desc: 'Csendes, „világ vége” óceánparti halászfalu a Ponta do Sol–Cruzinha part menti túra klasszikus végpontjaként. Télen erős a hullámzás és a szél.' },
     { id: 'ponta_do_sol', name: 'Ponta do Sol', island: 'Santo Antão', cat: 'village', lat: 17.2008, lon: -25.0918, source: 'approx', preferPlace: true, osmNames: ['ponta do sol'], desc: 'Hangulatos óceánparti kisváros Santo Antão északi csúcsán, több étteremmel és a Fontainhas–Cruzinha ösvény kiindulópontjával.' },
     { id: 'fontainhas', name: 'Fontainhas', island: 'Santo Antão', cat: 'village', lat: 17.1903, lon: -25.1072, source: 'approx', preferPlace: true, osmNames: ['fontainhas'], desc: 'Sziklafalra tapadó, színes házairól híres falu Ponta do Soltól nyugatra (~2,5 km séta oda-vissza egy könnyebb napon).' },
     { id: 'corvo', name: 'Corvo', island: 'Santo Antão', cat: 'village', lat: 17.1835, lon: -25.1255, source: 'approx', preferPlace: true, osmNames: ['corvo'], desc: 'Apró falu a sziklaösvényen Fontainhas és Formiguinhas között, népszerű pihenő- és ebédmegálló.' },
@@ -639,7 +679,7 @@
     { id: 'cha_de_igreja', name: 'Chã de Igreja', island: 'Santo Antão', cat: 'village', lat: 17.1535, lon: -25.1740, source: 'approx', preferPlace: true, osmNames: ['cha de igreja', "cha d'igreja"], desc: 'Nyugodt kis falu a Garça-völgyben Cruzinhától délnyugatra; csendes völgyi séták kiindulópontja.' },
     { id: 'ribeira_grande', name: 'Ribeira Grande', island: 'Santo Antão', cat: 'village', lat: 17.1815, lon: -25.0645, source: 'approx', preferPlace: true, osmNames: ['ribeira grande'], desc: 'Az északkeleti rész közlekedési csomópontja (aluguer-átszállások, bankautomata, piac).' },
     { id: 'pombas', name: 'Cidade das Pombas (Paúl)', island: 'Santo Antão', cat: 'village', lat: 17.1510, lon: -25.0195, source: 'approx', preferPlace: true, osmNames: ['pombas', 'vila das pombas', 'cidade das pombas'], desc: 'A zöld Paúl-völgy bejárata a tengerparton; a Cova–Paúl túra jellemző érkezési helyszíne.' },
-    { id: 'cova', name: 'Cova de Paúl kráter', island: 'Santo Antão', cat: 'nature', lat: 17.1040, lon: -25.0600, source: 'approx', osmNames: ['cova de paul', 'cova do paul', 'cova', 'caldeira do paul', 'cratera de cova'], desc: 'Kialudt vulkáni kráter, a klasszikus Cova → Paúl-völgy lejtmenet (~7 km / ~4 óra) és a Xóxó irányú útvonal kiindulópontja.' },
+    { id: 'cova', name: 'Cova de Paúl kráter', island: 'Santo Antão', cat: 'nature', lat: 17.1040, lon: -25.0600, source: 'approx', osmNames: ['cova de paul', 'cova do paul', 'cova', 'caldeira do paul', 'cratera de cova'], desc: 'Kialudt vulkáni kráter, a klasszikus Cova → Paúl-völgy lejtmenet és a Xóxó irányú útvonal kiindulópontja.' },
     { id: 'xoxo', name: 'Xóxó (Ribeira da Torre)', island: 'Santo Antão', cat: 'village', lat: 17.1400, lon: -25.0750, source: 'approx', preferPlace: true, osmNames: ['xoxo', 'xo-xo'], desc: 'Drámai sziklatornyok által keretezett csendes falu és völgy; a Cova → Xóxó és rövidebb völgyi túrák célpontja.' },
     { id: 'rabo_curto', name: 'Rabo Curto', island: 'Santo Antão', cat: 'village', lat: 17.1290, lon: -25.0760, source: 'approx', preferPlace: true, osmNames: ['rabo curto'], desc: 'Hegygerincre épült szűk kis település a Cova → Xóxó útvonalon, lenyűgöző panorámával.' },
     { id: 'delgadinho', name: 'Delgadinho gerinc', island: 'Santo Antão', cat: 'nature', lat: 17.1390, lon: -25.0950, source: 'approx', osmNames: ['delgadinho', 'delgadim'], desc: 'Látványos gerincút két mély völgy között az Estrada da Corda mentén; szeles és gyakran gyorsan beül a felhő.' },
@@ -650,10 +690,10 @@
     { id: 'tarrafal', name: 'Tarrafal de Monte Trigo', island: 'Santo Antão', cat: 'beach', lat: 16.9560, lon: -25.3080, source: 'approx', preferPlace: true, osmNames: ['tarrafal de monte trigo', 'tarrafal'], desc: 'Fekete homokos, védettebb öböl kopár vulkanikus hegyek alatt – Santo Antão legjobb fürdőhelye és „világ vége” bázisa.' },
     { id: 'monte_trigo', name: 'Monte Trigo', island: 'Santo Antão', cat: 'village', lat: 17.0140, lon: -25.3310, source: 'approx', preferPlace: true, osmNames: ['monte trigo'], desc: 'Autómentes halászfalu Tarrafaltól északnyugatra; gyalogtúra után gyakran helyi halászcsónakkal lehet visszatérni.' },
 
-    // SANTO ANTÃO – ÉTTEREM / SZÁLLÁS (jegyzetből)
+    // SANTO ANTÃO – ÉTTEREM / SZÁLLÁS
     { id: 'bar_tchu', name: 'Bar Tchu (Fontainhas)', island: 'Santo Antão', cat: 'food', lat: 17.1899, lon: -25.1078, source: 'approx', osmNames: ['bar tchu'], desc: 'Hangulatos pihenőpont a Fontainhas–Cruzinha túrán, gyakori spontán élő zenével.' },
     { id: 'o_curral', name: 'O Curral (Paúl)', island: 'Santo Antão', cat: 'food', lat: 17.1360, lon: -25.0390, source: 'approx', osmNames: ['o curral'], desc: 'Kedvelt étterem a Paúl-völgyben bio alapanyagokkal és sajttal (egyéni túrázókat is fogadnak).' },
-    { id: 'ady_juju', name: 'Ady & Juju (Paúl)', island: 'Santo Antão', cat: 'food', lat: 17.1310, lon: -25.0430, source: 'approx', osmNames: ['ady & juju', 'ady and juju'], desc: 'Nagyon jól értékelt helyi étterem a Paúl-völgyben; estére ajánlott asztalt foglalni.' },
+    { id: 'ady_juju', name: 'Ady & Juju (Paúl)', island: 'Santo Antão', cat: 'food', lat: 17.1310, lon: -25.0430, source: 'approx', osmNames: ['ady & juju', 'ady and juju', 'juju bar'], desc: 'Nagyon jól értékelt helyi étterem a Paúl-völgyben; estére ajánlott asztalt foglalni.' },
     { id: 'kasa_tambla', name: 'Kasa Tambla', island: 'Santo Antão', cat: 'stay', lat: 17.2002, lon: -25.0928, source: 'approx', osmNames: ['kasa tambla'], desc: 'Ponta do Sol-i szállás tetőterasszal és óceánra néző kilátással (adatlap alapján készpénzes).' },
     { id: 'mar_tranquilidade', name: 'Mar Tranquilidade', island: 'Santo Antão', cat: 'stay', lat: 16.9565, lon: -25.3072, source: 'approx', osmNames: ['mar tranquilidade'], desc: 'Közvetlen e-mailes foglalású tengerparti szállás Tarrafal de Monte Trigóban (min. 2 éj).' },
     { id: 'casa_praia', name: 'Casa Praia (Seladinha)', island: 'Santo Antão', cat: 'stay', lat: 16.9535, lon: -25.3055, source: 'approx', osmNames: ['casa praia'], desc: 'Tarrafal de Monte Trigo / Seladinha szállás Bookingon (a pontos ház helyét húzd rá műholdképen!).' },
@@ -672,17 +712,59 @@
     { id: 'monte_verde', name: 'Monte Verde', island: 'São Vicente', cat: 'nature', lat: 16.8700, lon: -24.9330, source: 'approx', osmNames: ['monte verde'], desc: 'A sziget legmagasabb pontja, tiszta időben Santo Antãóig ellátni. (50 cm³ robogóval két fővel meredek lehet!)' }
   ];
 
+  // Színes, iránynyilakkal ellátott túraútvonal-összekötők (ALAPÉRTELMEZETTEN BEKAPCSOLVA!)
   const HIKES = [
-    { id: 'h_north', title: 'Ponta do Sol → Fontainhas → Corvo → Formiguinhas → Cruzinha', view: 'northcoast', info: 'kb. 11,5–15 km · 4–6 óra · Drámai sziklaösvény; lazább napon Fontainhasig és vissza.' },
-    { id: 'h_paul', title: 'Cova de Paúl kráter → Paúl-völgy (Pombas)', view: 'paul', info: 'kb. 7 km · ~4 óra · Jelentős szintcsökkenés (~1 100 m), teraszos ültetvények között.' },
-    { id: 'h_xoxo', title: 'Cova → Rabo Curto → Xóxó (Ribeira da Torre)', view: 'paul', info: 'Hosszú, térdet terhelő lejtmenet (~1 200 m szint); csendesebb völgy, ajánlott offline térkép.' },
-    { id: 'h_tarrafal', title: 'Tarrafal de Monte Trigo → Monte Trigo', view: 'tarrafal', info: 'kb. 10–12 km · 4–5 óra · Vulkanikus part menti ösvény, visszaopcionálisan csónak.' },
-    { id: 'h_sv', title: 'São Vicente körtúra (febr. 23.)', view: 'vicente', info: 'Mindelo → Salamansa → Baía das Gatas → Praia Grande → Calhau → Monte Verde (robogó/quad/sofőr).' }
+    {
+      id: 'h_north',
+      title: 'Ponta do Sol → Fontainhas → Corvo → Formiguinhas → Cruzinha',
+      color: '#e11d48',
+      dashed: false,
+      chain: ['ponta_do_sol', 'fontainhas', 'corvo', 'formiguinhas', 'cruzinha'],
+      extChain: ['cruzinha', 'cha_de_igreja'],
+      view: 'northcoast',
+      info: 'kb. 11,5–15 km · ~4–6 óra · Drámai part menti sziklaösvény; lazább napon Fontainhasig és vissza. (Szaggatott hosszabbítás: Chã de Igreja felé.)'
+    },
+    {
+      id: 'h_paul',
+      title: 'Cova de Paúl kráter → Paúl-völgy → Pombas',
+      color: '#16a34a',
+      dashed: false,
+      chain: ['cova', 'ady_juju', 'o_curral', 'pombas'],
+      view: 'paul',
+      info: 'kb. 7 km · ~4–6 óra · Jelentős szintcsökkenés (~1 100 m), teraszos banán-/cukornádültetvények és ebédmegállók között.'
+    },
+    {
+      id: 'h_xoxo',
+      title: 'Cova → Rabo Curto → Xóxó (Ribeira da Torre)',
+      color: '#7c3aed',
+      dashed: false,
+      chain: ['cova', 'rabo_curto', 'xoxo'],
+      view: 'paul',
+      info: 'kb. ~4 óra · Meredek lejtmenet (~1 200 m szint); csendesebb völgy, ahol akár aludni is érdemes.'
+    },
+    {
+      id: 'h_tarrafal',
+      title: 'Tarrafal de Monte Trigo → Monte Trigo',
+      color: '#d97706',
+      dashed: false,
+      chain: ['tarrafal', 'monte_trigo'],
+      view: 'tarrafal',
+      info: 'kb. 10–12 km · ~4–5 óra · Vulkanikus part menti ösvény; visszaút opcionálisan halászcsónakkal (kék szaggatott ív).'
+    },
+    {
+      id: 'h_sv',
+      title: 'São Vicente körtúra (robogó / quad / sofőr)',
+      color: '#0f766e',
+      dashed: false,
+      chain: ['mindelo', 'salamansa', 'baia_das_gatas', 'praia_grande', 'calhau', 'monte_verde', 'mindelo'],
+      view: 'vicente',
+      info: '1 napos kör: Mindelo → Salamansa → Baía das Gatas → Praia Grande → Calhau → Monte Verde → Mindelo.'
+    }
   ];
 
   const VIEWS = {
     both: { lat: 17.01, lon: -25.10, z: 10 },
-    santo: { lat: 17.08, lon: -25.15, z: 11 },
+    santo: { lat: 17.09, lon: -25.16, z: 11 },
     vicente: { lat: 16.87, lon: -24.96, z: 12 },
     cruzinha: { lat: 17.1695, lon: -25.1555, z: 15 },
     northcoast: { lat: 17.185, lon: -25.125, z: 13 },
@@ -694,19 +776,29 @@
   // Állapot
   const state = {
     layer: 'osm',
-    centerLat: 17.1695,
-    centerLon: -25.1555,
-    zoom: 15,
+    showWaymarked: false,
+    centerLat: 17.09,
+    centerLon: -25.16,
+    zoom: 11,
     points: [],
     osmTrails: [],
-    showConnectors: false,
+    gpxTracks: [], // [{name, coords: [[lat,lon],...]}]
+    showConnectors: true, // ALAPBÓL BE!
+    activeHikeId: null,
     editMode: false,
-    tab: 'all',
+    tab: 'hikes',
     cat: 'all',
-    selectedId: 'cruzinha',
+    selectedId: null,
     tileErrors: 0,
-    syncState: 'idle'
+    syncInProgress: false,
+    syncLogs: []
   };
+
+  function addLog(msg) {
+    const ts = new Date().toLocaleTimeString('hu-HU', { hour12: false });
+    state.syncLogs.unshift(`[${ts}] ${msg}`);
+    if (state.syncLogs.length > 30) state.syncLogs.length = 30;
+  }
 
   function loadInitialPoints() {
     try {
@@ -723,11 +815,22 @@
             return { ...def };
           });
           if (Array.isArray(saved.osmTrails)) state.osmTrails = saved.osmTrails;
-          return;
+        } else {
+          state.points = DEFAULT_POINTS.map(p => ({ ...p }));
         }
+      } else {
+        state.points = DEFAULT_POINTS.map(p => ({ ...p }));
+      }
+    } catch (e) {
+      state.points = DEFAULT_POINTS.map(p => ({ ...p }));
+    }
+    try {
+      const graw = localStorage.getItem(GPX_STORAGE_KEY);
+      if (graw) {
+        const gs = JSON.parse(graw);
+        if (Array.isArray(gs)) state.gpxTracks = gs;
       }
     } catch (e) {}
-    state.points = DEFAULT_POINTS.map(p => ({ ...p }));
   }
 
   function saveToStorage() {
@@ -738,8 +841,16 @@
     } catch (e) {}
   }
 
+  function saveGpxStorage() {
+    try {
+      const s = JSON.stringify(state.gpxTracks);
+      if (s.length < 1800000) localStorage.setItem(GPX_STORAGE_KEY, s);
+    } catch (e) {}
+  }
+
   const mapWrap = document.getElementById('map-wrap');
   const tileLayer = document.getElementById('tile-layer');
+  const overlayTileLayer = document.getElementById('overlay-tile-layer');
   const routeLayer = document.getElementById('route-layer');
   const markerLayer = document.getElementById('marker-layer');
   const banner = document.getElementById('banner');
@@ -751,6 +862,7 @@
 
   let viewW = 800, viewH = 600;
   const tileCache = new Map();
+  const overlayTileCache = new Map();
   const markerEls = new Map();
 
   function worldSize(z) { return TILE * Math.pow(2, z); }
@@ -796,20 +908,18 @@
   function showBanner(msg, type = 'info', ms = 0) {
     banner.textContent = msg;
     banner.className = 'show ' + type;
-    if (ms > 0) {
-      clearTimeout(banner._t);
-      banner._t = setTimeout(() => { banner.className = ''; }, ms);
-    }
+    clearTimeout(banner._t);
+    if (ms > 0) banner._t = setTimeout(() => { banner.className = ''; }, ms);
   }
   function hideBanner() { banner.className = ''; }
 
-  function updateSyncPill(extraText) {
+  function updateSyncPill(extraText, cls = 'warn') {
     const osmCnt = state.points.filter(p => p.source === 'osm').length;
     const manCnt = state.points.filter(p => p.source === 'manual').length;
     const appCnt = state.points.length - osmCnt - manCnt;
     if (extraText) {
       syncPill.textContent = extraText;
-      syncPill.className = 'pill warn';
+      syncPill.className = 'pill ' + cls;
       return;
     }
     if (appCnt === 0) {
@@ -835,7 +945,7 @@
     return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
   }
 
-  function renderTiles() {
+  function renderTileSet(container, cache, urlFn, trackErrors) {
     const z = state.zoom;
     const maxIdx = Math.pow(2, z);
     const ox = originX(), oy = originY();
@@ -847,34 +957,56 @@
     const needed = new Set();
     for (let tx = minTx; tx <= maxTx; tx++) {
       for (let ty = minTy; ty <= maxTy; ty++) {
-        const key = `${state.layer}/${z}/${tx}/${ty}`;
+        const key = `${urlFn(z, tx, ty)}`;
         needed.add(key);
-        let img = tileCache.get(key);
+        let img = cache.get(key);
         if (!img) {
           img = document.createElement('img');
           img.className = 'map-tile';
           img.alt = '';
           img.draggable = false;
-          img.src = tileUrl(state.layer, z, tx, ty);
+          img.src = key;
           img.onerror = () => {
+            if (!trackErrors) { img.style.display = 'none'; return; }
             state.tileErrors++;
             if (state.tileErrors === 6) {
-              showBanner('A térképcsempék nem töltődnek be. iPaden a Fájlok előnézete (Gyorsnézet) korlátozza az interaktív oldalakat és a külső kapcsolatot — nyisd meg egy ingyenes HTML-megjelenítő/kódszerkesztő appban (pl. Koder vagy Spck) vagy böngészős előnézetben.', 'err');
+              showBanner('A térképcsempék nem töltődnek be (lehet, hogy nincs internet vagy az előnézet blokkolja).', 'err');
             }
           };
-          tileCache.set(key, img);
-          tileLayer.appendChild(img);
+          cache.set(key, img);
+          container.appendChild(img);
         }
         img.style.left = Math.round(tx * TILE - ox) + 'px';
         img.style.top = Math.round(ty * TILE - oy) + 'px';
       }
     }
-    for (const [key, img] of tileCache.entries()) {
+    for (const [key, img] of cache.entries()) {
       if (!needed.has(key)) {
         img.remove();
-        tileCache.delete(key);
+        cache.delete(key);
       }
     }
+  }
+
+  function renderTiles() {
+    renderTileSet(tileLayer, tileCache, (z, x, y) => tileUrl(state.layer, z, x, y), true);
+    if (state.showWaymarked) {
+      renderTileSet(overlayTileLayer, overlayTileCache, (z, x, y) => `https://tile.waymarkedtrails.org/hiking/${z}/${x}/${y}.png`, false);
+    } else if (overlayTileCache.size) {
+      for (const img of overlayTileCache.values()) img.remove();
+      overlayTileCache.clear();
+    }
+  }
+
+  function makeArrow(a, b, color, opacity) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 34) return '';
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    return `<g transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" opacity="${opacity}">
+      <polygon points="5,0 -4,-4 -2,0 -4,4" fill="${color}" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/>
+    </g>`;
   }
 
   function renderSvg() {
@@ -883,6 +1015,8 @@
     routeLayer.setAttribute('viewBox', `0 0 ${viewW} ${viewH}`);
 
     const parts = [];
+
+    // 1. Valódi OSM ösvények (ha letöltve)
     for (const tr of state.osmTrails) {
       if (!tr.coords || tr.coords.length < 2) continue;
       let d = '';
@@ -896,41 +1030,68 @@
       if (tr.kind === 'road') {
         parts.push(`<path d="${d}" fill="none" stroke="#0f766e" stroke-opacity="0.65" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`);
       } else {
-        parts.push(`<path d="${d}" fill="none" stroke="#ea580c" stroke-opacity="0.72" stroke-width="2.2" stroke-dasharray="5,4" stroke-linejoin="round" stroke-linecap="round"/>`);
+        parts.push(`<path d="${d}" fill="none" stroke="#ea580c" stroke-opacity="0.82" stroke-width="2.4" stroke-dasharray="3,4" stroke-linejoin="round" stroke-linecap="round"/>`);
       }
     }
 
+    // 2. Komp: Mindelo kompkikötő <-> Porto Novo
     const mf = getPt('mindelo_ferry'), pn = getPt('porto_novo');
     if (mf && pn) {
       const a = toScreen(mf.lat, mf.lon), b = toScreen(pn.lat, pn.lon);
-      parts.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#0284c7" stroke-width="2.8" stroke-dasharray="8,6" opacity="0.9"/>`);
+      parts.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#ffffff" stroke-width="5" stroke-dasharray="8,6" opacity="0.55"/>`);
+      parts.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#0284c7" stroke-width="3" stroke-dasharray="8,6" opacity="0.95"/>`);
     }
+
+    // 3. Opcionális csónak: Monte Trigo <-> Tarrafal (ívesen a tengeren)
     const mt = getPt('monte_trigo'), tf = getPt('tarrafal');
     if (mt && tf) {
       const a = toScreen(mt.lat, mt.lon), b = toScreen(tf.lat, tf.lon);
       const mid = toScreen((mt.lat + tf.lat) / 2 - 0.004, Math.min(mt.lon, tf.lon) - 0.025);
-      parts.push(`<path d="M${a.x.toFixed(1)},${a.y.toFixed(1)} Q${mid.x.toFixed(1)},${mid.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}" fill="none" stroke="#0ea5e9" stroke-width="2.2" stroke-dasharray="4,5" opacity="0.85"/>`);
+      parts.push(`<path d="M${a.x.toFixed(1)},${a.y.toFixed(1)} Q${mid.x.toFixed(1)},${mid.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-dasharray="4,5" opacity="0.5"/>`);
+      parts.push(`<path d="M${a.x.toFixed(1)},${a.y.toFixed(1)} Q${mid.x.toFixed(1)},${mid.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}" fill="none" stroke="#0ea5e9" stroke-width="2.4" stroke-dasharray="4,5" opacity="0.9"/>`);
     }
 
+    // 4. Színes, nyilazott túra-irányvonalak (ALAPBÓL BE!)
     if (state.showConnectors) {
-      const chains = [
-        ['ponta_do_sol', 'fontainhas', 'corvo', 'formiguinhas', 'cruzinha', 'cha_de_igreja'],
-        ['cova', 'pombas'],
-        ['cova', 'rabo_curto', 'xoxo'],
-        ['tarrafal', 'monte_trigo'],
-        ['mindelo', 'salamansa', 'baia_das_gatas', 'praia_grande', 'calhau', 'monte_verde', 'mindelo']
-      ];
-      for (const ch of chains) {
-        let d = '';
-        ch.forEach((id, idx) => {
-          const p = getPt(id);
-          if (!p) return;
-          const sc = toScreen(p.lat, p.lon);
-          d += (idx === 0 ? 'M' : 'L') + sc.x.toFixed(1) + ',' + sc.y.toFixed(1);
-        });
-        parts.push(`<path d="${d}" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="3,6" opacity="0.7"/>`);
+      for (const h of HIKES) {
+        const isActive = state.activeHikeId === h.id;
+        const opacity = state.activeHikeId ? (isActive ? 1 : 0.3) : 0.92;
+        const w = isActive ? 4.8 : 3.2;
+
+        const pts = h.chain.map(getPt).filter(Boolean).map(p => toScreen(p.lat, p.lon));
+        if (pts.length >= 2) {
+          const d = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join('');
+          parts.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity="${(opacity * 0.85).toFixed(2)}" stroke-width="${(w + 2.8).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`);
+          parts.push(`<path d="${d}" fill="none" stroke="${h.color}" stroke-opacity="${opacity.toFixed(2)}" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`);
+          for (let i = 0; i < pts.length - 1; i++) {
+            parts.push(makeArrow(pts[i], pts[i + 1], h.color, opacity));
+          }
+        }
+        if (h.extChain && h.extChain.length >= 2) {
+          const epts = h.extChain.map(getPt).filter(Boolean).map(p => toScreen(p.lat, p.lon));
+          if (epts.length >= 2) {
+            const ed = epts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join('');
+            parts.push(`<path d="${ed}" fill="none" stroke="${h.color}" stroke-opacity="${(opacity * 0.72).toFixed(2)}" stroke-width="2.4" stroke-dasharray="6,6" stroke-linecap="round"/>`);
+          }
+        }
       }
     }
+
+    // 5. Importált valódi GPX nyomvonalak
+    for (const tr of state.gpxTracks) {
+      if (!tr.coords || tr.coords.length < 2) continue;
+      let d = '';
+      let visible = false;
+      for (let i = 0; i < tr.coords.length; i++) {
+        const pt = toScreen(tr.coords[i][0], tr.coords[i][1]);
+        if (pt.x > -40 && pt.x < viewW + 40 && pt.y > -40 && pt.y < viewH + 40) visible = true;
+        d += (i === 0 ? 'M' : 'L') + pt.x.toFixed(1) + ',' + pt.y.toFixed(1);
+      }
+      if (!visible) continue;
+      parts.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>`);
+      parts.push(`<path d="${d}" fill="none" stroke="#db2777" stroke-opacity="0.95" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>`);
+    }
+
     routeLayer.innerHTML = parts.join('');
   }
 
@@ -991,6 +1152,7 @@
 
   function renderMarkers() {
     const showAllLabels = state.zoom >= 13;
+    const keyIds = ['cruzinha','ponta_do_sol','fontainhas','pombas','xoxo','mindelo','porto_novo','tarrafal','monte_trigo','cova','monte_verde','baia_das_gatas','ribeira_grande','calhau'];
     for (const pt of state.points) {
       const visibleCat = (state.cat === 'all' || pt.cat === state.cat);
       const el = ensureMarker(pt);
@@ -1007,10 +1169,9 @@
       el.style.left = sc.x.toFixed(1) + 'px';
       el.style.top = sc.y.toFixed(1) + 'px';
       const srcCls = pt.source === 'osm' ? 'osm' : pt.source === 'manual' ? 'manual' : 'approx';
-      const compactLbl = (!showAllLabels && pt.id !== state.selectedId && !['cruzinha','ponta_do_sol','mindelo','porto_novo','tarrafal','cova','monte_verde','baia_das_gatas','ribeira_grande'].includes(pt.id)) ? ' pin-dot-only' : '';
+      const compactLbl = (!showAllLabels && pt.id !== state.selectedId && !keyIds.includes(pt.id)) ? ' pin-dot-only' : '';
       el.className = `pin ${srcCls}${state.selectedId === pt.id ? ' selected' : ''}${state.editMode ? ' draggable' : ''}${compactLbl}`;
-      const dot = el.firstChild;
-      dot.style.background = pt.source === 'osm' ? '#16a34a' : pt.source === 'manual' ? '#2563eb' : '#d97706';
+      el.firstChild.style.background = pt.source === 'osm' ? '#16a34a' : pt.source === 'manual' ? '#2563eb' : '#d97706';
       el.lastChild.textContent = pt.name;
     }
   }
@@ -1052,7 +1213,7 @@
       <div class="pop-actions">
         <button class="mini-btn" id="pop-nom">OSM ráigazítás (Nominatim)</button>
         <button class="mini-btn" id="pop-drag">Kézi áthúzás</button>
-        <button class="mini-btn" id="pop-copy">Koordináta másolása</button>
+        <button class="mini-btn" id="pop-copy">Koord. másolás</button>
         <a class="mini-btn" href="${oUrl}" target="_blank" rel="noopener">OSM ↗</a>
         <a class="mini-btn" href="${gUrl}" target="_blank" rel="noopener">Google Térkép ↗</a>
       </div>
@@ -1084,47 +1245,100 @@
     openPopup(id);
   }
 
+  function focusHike(hikeId) {
+    const h = HIKES.find(x => x.id === hikeId);
+    if (!h) return;
+    state.activeHikeId = (state.activeHikeId === hikeId) ? null : hikeId;
+    if (!state.showConnectors) {
+      state.showConnectors = true;
+      const b = document.getElementById('btn-connectors');
+      b.textContent = 'Túravonalak: BE';
+      b.classList.add('active');
+    }
+    if (state.activeHikeId) goView(h.view);
+    else renderSvg();
+    renderSidebar();
+  }
+
   function renderSidebar() {
     if (state.tab === 'hikes') {
-      sideList.innerHTML = HIKES.map(h => `
-        <div class="card" data-view="${h.view}">
-          <div class="card-title">${esc(h.title)}</div>
+      const gpxCard = state.gpxTracks.length ? `
+        <div class="card" style="cursor:default;border-color:#db2777;background:#fdf2f8">
+          <div class="card-title"><span class="route-swatch" style="background:#db2777"></span>Importált GPX nyomvonalak (${state.gpxTracks.length})</div>
+          <div class="card-sub">${state.gpxTracks.map(t => esc(t.name)).slice(0,5).join(', ')}${state.gpxTracks.length > 5 ? '…' : ''}</div>
+          <div class="card-links"><button class="mini-btn" id="btn-gpx-clear">GPX törlése</button></div>
+        </div>` : '';
+
+      const cards = HIKES.map(h => {
+        const stopNames = h.chain.map(id => (getPt(id) || {}).name || id).join(' → ');
+        const isSel = state.activeHikeId === h.id;
+        return `
+        <div class="card${isSel ? ' selected' : ''}" data-hike="${h.id}">
+          <div class="card-title"><span class="route-swatch" style="background:${h.color}"></span>${esc(h.title)}</div>
           <div class="card-sub">${esc(h.info)}</div>
-          <div class="card-links"><button class="mini-btn">Ugrás a túrarészre</button></div>
-        </div>`).join('');
-      sideList.querySelectorAll('.card').forEach(c => {
-        c.onclick = () => { goView(c.dataset.view); sidebar.classList.remove('open'); };
+          <div class="coord-line" style="color:#475569">${esc(stopNames)}</div>
+          <div class="card-links">
+            <button class="mini-btn">${isSel ? 'Kiemelés kikapcsolása' : 'Kiemelés és ugrás'}</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      sideList.innerHTML = `
+        <div class="card" style="cursor:default;background:#f8fafc">
+          <div class="card-sub">
+            A színes vonalak a túra megállóit kötik össze iránynyilakkal (áttekintő útvonal). Pontos, kanyarról kanyarra követhető gyalogösvényekhez kapcsold be fent a <strong>Jelzett utak</strong> réteget, nagyíts rá és kattints a <strong>Nézet ösvényei</strong> gombra, vagy tölts be egy <strong>.gpx</strong> fájlt a <strong>GPX import</strong> gombbal.
+          </div>
+        </div>
+        ${gpxCard}
+        ${cards}`;
+
+      const clr = document.getElementById('btn-gpx-clear');
+      if (clr) clr.onclick = () => {
+        state.gpxTracks = [];
+        localStorage.removeItem(GPX_STORAGE_KEY);
+        renderSvg();
+        renderSidebar();
+      };
+      sideList.querySelectorAll('[data-hike]').forEach(c => {
+        c.onclick = () => { focusHike(c.dataset.hike); sidebar.classList.remove('open'); };
       });
       return;
     }
+
     if (state.tab === 'status') {
       const osmCnt = state.points.filter(p => p.source === 'osm').length;
       const manCnt = state.points.filter(p => p.source === 'manual').length;
       const appCnt = state.points.length - osmCnt - manCnt;
+      const logsText = state.syncLogs.length ? state.syncLogs.join('\n') : 'Még nem futott lekérés ebben a munkamenetben.';
       sideList.innerHTML = `
         <div class="card" style="cursor:default">
           <div class="card-title">Pontossági összefoglaló</div>
           <div class="card-sub" style="margin-top:4px">
             • <strong>OSM élő pontos:</strong> ${osmCnt} hely<br>
             • <strong>Kézzel ráhúzott (mentett):</strong> ${manCnt} hely<br>
-            • <strong>Kb. indulópont (ellenőrzésre vár):</strong> ${appCnt} hely<br>
-            • <strong>Letöltött valódi OSM ösvény / út:</strong> ${state.osmTrails.length} szakasz
+            • <strong>Kb. indulópont:</strong> ${appCnt} hely<br>
+            • <strong>Letöltött valódi OSM ösvény:</strong> ${state.osmTrails.length} szakasz<br>
+            • <strong>Importált GPX nyomvonal:</strong> ${state.gpxTracks.length} db
           </div>
           <div class="card-links" style="margin-top:8px">
-            <button class="mini-btn" id="st-sync">OSM élő szinkron indítása</button>
-            <button class="mini-btn" id="st-reset">Alaphelyzet (mentés törlése)</button>
+            <button class="mini-btn" id="st-sync">OSM pontszinkron</button>
+            <button class="mini-btn" id="st-trails">Nézet ösvényei</button>
+            <button class="mini-btn" id="st-reset">Alaphelyzet</button>
           </div>
         </div>
         <div class="card" style="cursor:default">
-          <div class="card-title">Hogyan legyen minden tűpontos?</div>
+          <div class="card-title">Szinkron / hibanapló</div>
+          <div class="card-sub">Ha az OSM frissítés hibát ír ki, itt látszik a pontos ok (pl. HTTP 429 túl sok kérés, 504 időtúllépés vagy CORS hiba):</div>
+          <div class="log-box">${esc(logsText)}</div>
+        </div>
+        <div class="card" style="cursor:default">
+          <div class="card-title">Miért stabilabb a „Jelzett utak” és a „GPX import”?</div>
           <div class="card-sub">
-            1. iPaden nyisd meg egy HTML-előnézetes kódszerkesztő/megjelenítő alkalmazásban (pl. Koder, Spck stb.) — a Fájlok app beépített előnézete gyakran blokkolja a JavaScriptet.<br>
-            2. A <strong>OSM élő szinkron</strong> letölti a pontos falu- és ösvény-koordinátákat közvetlenül az OpenStreetMapről.<br>
-            3. Ha egy kis szállás/bár nincs fenn OSM-en, kapcsold be a <strong>Pinpoint szerkesztés</strong> gombot, és húzd a pötty középpontját közvetlenül a házra (Műhold nézeten a legkönnyebb).<br>
-            4. Kattints a <strong>GPX export</strong> gombra, és töltsd be <strong>Mapy.com</strong> vagy <strong>Organic Maps</strong> offline túratérképbe.
+            A nyilvános Overpass API szerverek sokszor túlterheltek, ezért alkalmanként elutasítják a kérést (HTTP 429 / 504). A <strong>Jelzett utak</strong> gomb közvetlenül a Waymarked Trails térképréteget kapcsolja rá, a <strong>GPX import</strong> pedig bármelyik Mapy.com / Wikiloc / AllTrails <code>.gpx</code> fájlt hajszálpontosan kirajzolja internet nélkül is.
           </div>
         </div>`;
       document.getElementById('st-sync').onclick = syncFromOverpass;
+      document.getElementById('st-trails').onclick = fetchTrailsInView;
       document.getElementById('st-reset').onclick = () => {
         if (!confirm('Törlöd az elmentett kézi/szinkronizált pontokat és visszaállítod az indulópontokat?')) return;
         localStorage.removeItem(STORAGE_KEY);
@@ -1159,7 +1373,7 @@
   function setEditMode(on) {
     state.editMode = on;
     const btn = document.getElementById('btn-edit');
-    btn.textContent = `Pinpoint szerkesztés: ${on ? 'BE' : 'KI'}`;
+    btn.textContent = `Pinpoint: ${on ? 'BE' : 'KI'}`;
     btn.className = 'tb-btn' + (on ? ' edit-on' : '');
     if (on) showBanner('Pinpoint szerkesztés BE: húzd bármelyik pöttyöt pontosan a falu feliratára vagy a műholdképes épületre. Automatikusan mentésre kerül.', 'info', 4500);
     renderMarkers();
@@ -1175,34 +1389,51 @@
     renderAll();
   }
 
-  // ===== ÉLŐ OVERPASS SZINKRON =====
+  // ===== ÉLŐ OVERPASS SZINKRON (GET, zero CORS preflight, több tükörszerver, részletes hibanapló) =====
   const OVERPASS_MIRRORS = [
-    'https://overpass-api.de/api/interpreter',
-    'https://lz4.overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter'
+    { label: 'overpass-api.de', url: 'https://overpass-api.de/api/interpreter' },
+    { label: 'kumi.systems', url: 'https://overpass.kumi.systems/api/interpreter' },
+    { label: 'private.coffee', url: 'https://overpass.private.coffee/api/interpreter' },
+    { label: 'maps.mail.ru', url: 'https://maps.mail.ru/osm/tools/overpass/api/interpreter' }
   ];
 
-  async function fetchOverpass(query, timeoutMs = 20000) {
-    let lastErr = null;
-    for (const url of OVERPASS_MIRRORS) {
+  async function fetchOverpass(query, timeoutMs = 14000) {
+    const errors = [];
+    for (const m of OVERPASS_MIRRORS) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-          body: 'data=' + encodeURIComponent(query),
-          signal: ctrl.signal
-        });
+        // Egyszerű GET kérés (egyedi fejléc nélkül = nincs CORS preflight Safari alatt!)
+        const fullUrl = `${m.url}?data=${encodeURIComponent(query)}`;
+        const res = await fetch(fullUrl, { method: 'GET', signal: ctrl.signal });
         clearTimeout(t);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.json();
+        if (!res.ok) {
+          const hint = res.status === 429 ? 'túl sok kérés' : (res.status === 504 ? 'szerver időtúllépés' : 'szerverhiba');
+          const msg = `${m.label}: HTTP ${res.status} (${hint})`;
+          errors.push(msg);
+          addLog('HIBA ' + msg);
+          continue;
+        }
+        const txt = await res.text();
+        if (!txt.trim().startsWith('{')) {
+          const msg = `${m.label}: nem JSON válasz (valószínűleg hibaoldal)`;
+          errors.push(msg);
+          addLog('HIBA ' + msg);
+          continue;
+        }
+        addLog(`OK ${m.label} (${(txt.length/1024).toFixed(1)} KB)`);
+        return JSON.parse(txt);
       } catch (e) {
         clearTimeout(t);
-        lastErr = e;
+        const reason = e && e.name === 'AbortError'
+          ? `időtúllépés (>${Math.round(timeoutMs/1000)}s)`
+          : (e && e.message ? e.message : 'hálózati/CORS hiba');
+        const msg = `${m.label}: ${reason}`;
+        errors.push(msg);
+        addLog('HIBA ' + msg);
       }
     }
-    throw lastErr || new Error('Overpass sikertelen');
+    throw new Error(errors.join(' | '));
   }
 
   function pickBestOsmElement(pt, elements) {
@@ -1254,73 +1485,116 @@
     return best;
   }
 
+  function setSyncButtonsDisabled(dis) {
+    document.getElementById('btn-sync').disabled = dis;
+    document.getElementById('btn-trails-view').disabled = dis;
+  }
+
   async function syncFromOverpass() {
-    updateSyncPill('OSM szinkron…');
-    showBanner('Élő OpenStreetMap adatok letöltése (falupontok és valódi ösvények)…', 'info');
+    if (state.syncInProgress) return;
+    state.syncInProgress = true;
+    setSyncButtonsDisabled(true);
+    updateSyncPill('OSM szinkron…', 'warn');
+    addLog('Indítás: OSM pontszinkron (2 kis gyors lekérés)...');
+    showBanner('OSM falvak és fontos pontok frissítése… (a túra-irányvonalak közben végig látszanak)', 'info');
 
-    const poiQuery = `[out:json][timeout:20];(
-      node["place"~"city|town|village|hamlet|isolated_dwelling|locality|suburb"](16.75,-25.40,17.25,-24.80);
-      node["natural"~"peak|beach|bay"](16.75,-25.40,17.25,-24.80);
-      node["tourism"~"viewpoint|attraction|hotel|guest_house"](16.75,-25.40,17.25,-24.80);
-      node["man_made"="lighthouse"](16.75,-25.40,17.25,-24.80);
-      node["amenity"~"ferry_terminal|restaurant|bar|cafe"](16.75,-25.40,17.25,-24.80);
-      node["aeroway"="aerodrome"](16.75,-25.40,17.25,-24.80);
-      way["natural"="beach"](16.75,-25.40,17.25,-24.80);
-      way["aeroway"="aerodrome"](16.75,-25.40,17.25,-24.80);
-      way["tourism"~"hotel|guest_house"](16.75,-25.40,17.25,-24.80);
-      way["amenity"="ferry_terminal"](16.75,-25.40,17.25,-24.80);
-    );out center tags;`;
-
+    // 1. APRÓ, VILLÁMGYORS lekérés: csak településpontok (place node)
+    const placesQuery = `[out:json][timeout:12];node["place"~"city|town|village|hamlet|isolated_dwelling|locality"](16.80,-25.36,17.22,-24.84);out tags;`;
+    let allEls = [];
     let matched = 0;
+
     try {
-      const data = await fetchOverpass(poiQuery, 20000);
-      const els = data.elements || [];
-      for (const pt of state.points) {
-        if (pt.source === 'manual') continue;
-        const hit = pickBestOsmElement(pt, els);
-        if (hit) {
-          pt.lat = hit.lat;
-          pt.lon = hit.lon;
-          pt.source = 'osm';
-          pt.osmLabel = 'OSM Overpass: ' + hit.label;
-          matched++;
-        }
-      }
-      saveToStorage();
-      renderAll();
-      renderSidebar();
-      if (state.selectedId && popup.classList.contains('show')) openPopup(state.selectedId);
+      const pData = await fetchOverpass(placesQuery, 14000);
+      allEls = allEls.concat(pData.elements || []);
     } catch (e) {
-      updateSyncPill('OSM szinkron hiba');
-      showBanner('Az Overpass szerver nem válaszolt. Próbáld meg a Nominatim keresést vagy a kézi áthúzást!', 'err', 7000);
+      updateSyncPill('OSM hiba', 'err');
+      showBanner(`Az Overpass nem válaszolt (részletek a „Pontosság & Hiba” fülön). Addig is a színes irányvonalak, a „Jelzett utak” réteg és a „GPX import” működik.`, 'err', 8000);
+      state.syncInProgress = false;
+      setSyncButtonsDisabled(false);
+      if (state.tab === 'status') renderSidebar();
       return;
     }
 
-    const trailQuery = `[out:json][timeout:25];(
-      way["highway"~"path|footway|track|steps"](17.135,-25.190,17.206,-25.085);
-      way["highway"~"path|footway|track|steps"](17.090,-25.105,17.162,-25.015);
-      way["highway"~"path|footway|track|steps"](16.940,-25.350,17.030,-25.275);
-      way["highway"~"primary|secondary|tertiary"](16.820,-25.080,16.930,-24.850);
-    );out geom;`;
+    // 2. Második kicsi lekérés: csúcsok, strandok, kikötők, reptér, világítótorony, nevezetes helyek
+    const poiQuery = `[out:json][timeout:12];(
+      node["natural"~"peak|beach"](16.80,-25.36,17.22,-24.84);
+      node["aeroway"="aerodrome"](16.80,-25.36,17.22,-24.84);
+      node["amenity"="ferry_terminal"](16.80,-25.36,17.22,-24.84);
+      node["man_made"="lighthouse"](16.80,-25.36,17.22,-24.84);
+      way["natural"="beach"](16.80,-25.36,17.22,-24.84);
+      way["aeroway"="aerodrome"](16.80,-25.36,17.22,-24.84);
+      way["amenity"="ferry_terminal"](16.80,-25.36,17.22,-24.84);
+      nwr["name"~"Bar Tchu|O Curral|Ady|Tambla|Tranquilidade|Casa Praia|Kaza Ladera|Cova|Delgadinho|Xox|Monte Verde",i](16.80,-25.36,17.22,-24.84);
+    );out center tags;`;
+
     try {
-      const tdata = await fetchOverpass(trailQuery, 25000);
-      const trails = [];
-      for (const el of (tdata.elements || [])) {
-        if (el.type !== 'way' || !Array.isArray(el.geometry)) continue;
-        const coords = el.geometry.map(g => [g.lat, g.lon]);
-        const hw = (el.tags && el.tags.highway) || '';
-        const isRoad = (hw === 'primary' || hw === 'secondary' || hw === 'tertiary');
-        trails.push({ coords, kind: isRoad ? 'road' : 'hike' });
+      const oData = await fetchOverpass(poiQuery, 14000);
+      allEls = allEls.concat(oData.elements || []);
+    } catch (e) {
+      addLog('FIGYELEM: a 2. POI lekérés nem sikerült, csak a falvak frissültek.');
+    }
+
+    for (const pt of state.points) {
+      if (pt.source === 'manual') continue;
+      const hit = pickBestOsmElement(pt, allEls);
+      if (hit) {
+        pt.lat = hit.lat;
+        pt.lon = hit.lon;
+        pt.source = 'osm';
+        pt.osmLabel = 'OSM Overpass: ' + hit.label;
+        matched++;
       }
-      state.osmTrails = trails;
+    }
+    saveToStorage();
+    renderAll();
+    renderSidebar();
+    if (state.selectedId && popup.classList.contains('show')) openPopup(state.selectedId);
+    updateSyncPill();
+    showBanner(`Pontszinkron kész: ${matched} hely pontosítva az OSM alapján (a túra-irányvonalak automatikusan követik az új pontokat).`, 'info', 5000);
+    state.syncInProgress = false;
+    setSyncButtonsDisabled(false);
+  }
+
+  // Külön, kis területű, gyors lekérés a valódi OSM gyalogösvényekre (csak a látható képernyőn!)
+  async function fetchTrailsInView() {
+    if (state.syncInProgress) return;
+    if (state.zoom < 12) {
+      showBanner('Nagyíts rá jobban egy túraterületre (legalább zoom 12–13, pl. „Ponta do Sol – Cruzinha” vagy „Cova – Paúl – Xóxó”), hogy ne legyen túl nagy az ösvénylekérés!', 'warn', 6000);
+      return;
+    }
+    const sw = screenToLatLon(0, viewH);
+    const ne = screenToLatLon(viewW, 0);
+    const s = Math.max(16.75, sw.lat).toFixed(4);
+    const w = Math.max(-25.42, sw.lon).toFixed(4);
+    const n = Math.min(17.25, ne.lat).toFixed(4);
+    const e = Math.min(-24.80, ne.lon).toFixed(4);
+
+    state.syncInProgress = true;
+    setSyncButtonsDisabled(true);
+    addLog(`Indítás: nézet ösvényei (${s},${w},${n},${e})...`);
+    showBanner('Valódi OSM gyalogösvények letöltése a látható területről…', 'info');
+
+    const q = `[out:json][timeout:14];way["highway"~"path|footway|track|steps"](${s},${w},${n},${e});out geom;`;
+    try {
+      const tdata = await fetchOverpass(q, 16000);
+      const added = [];
+      const seen = new Set(state.osmTrails.map(t => t.id));
+      for (const el of (tdata.elements || [])) {
+        if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 2) continue;
+        if (seen.has(el.id)) continue;
+        added.push({ id: el.id, coords: el.geometry.map(g => [g.lat, g.lon]), kind: 'hike' });
+      }
+      state.osmTrails = state.osmTrails.concat(added).slice(-1200);
       saveToStorage();
       renderSvg();
-      updateSyncPill();
-      showBanner(`Szinkron kész: ${matched} pont frissítve pontos OSM koordinátára, és ${trails.length} valódi ösvény-/útszakasz betöltve.`, 'info', 4500);
-    } catch (e) {
-      updateSyncPill();
-      showBanner(`Falupontok frissítve (${matched} db OSM), de az ösvények letöltése időtúllépéssel elakadt.`, 'warn', 5000);
+      if (state.tab === 'status') renderSidebar();
+      showBanner(`${added.length} új valódi OSM ösvényszakasz rajzolva narancs pontozott vonallal!`, 'info', 4500);
+    } catch (err) {
+      showBanner('Az ösvények letöltése most nem sikerült (lásd „Pontosság & Hiba” fül). Kapcsold be a „Jelzett utak” réteget vagy használj GPX importot!', 'err', 7000);
+      if (state.tab === 'status') renderSidebar();
     }
+    state.syncInProgress = false;
+    setSyncButtonsDisabled(false);
   }
 
   // ===== NOMINATIM KERESŐ =====
@@ -1354,6 +1628,7 @@
       openPopup(pt.id);
       document.getElementById('pop-msg').textContent = 'Ráigazítva a Nominatim találatra!';
     } catch (e) {
+      addLog('HIBA Nominatim: ' + (e && e.message ? e.message : 'hálózati hiba'));
       msgEl.textContent = 'Nem sikerült elérni a Nominatim szervert.';
     }
   }
@@ -1396,7 +1671,7 @@
       out.querySelectorAll('[data-snap]').forEach(b => {
         b.onclick = () => {
           const pt = getPt(state.selectedId);
-          if (!pt) return;
+          if (!pt) { showBanner('Előbb koppints egy pontra a térképen, amelyiket rá szeretnéd igazítani!', 'warn', 3500); return; }
           const h = hits[Number(b.dataset.snap)];
           pt.lat = parseFloat(h.lat);
           pt.lon = parseFloat(h.lon);
@@ -1411,6 +1686,58 @@
       out.innerHTML = '<div style="font-size:11px;color:#b91c1c">A Nominatim keresés nem elérhető (hálózati/keret korlát).</div>';
     }
   }
+
+  // ===== GPX IMPORT (tetszőleges Mapy.com / Wikiloc / AllTrails / Komoot GPX fájl!) =====
+  document.getElementById('btn-gpx-in').onclick = () => document.getElementById('file-gpx').click();
+  document.getElementById('file-gpx').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const xml = new DOMParser().parseFromString(reader.result, 'application/xml');
+        if (xml.querySelector('parsererror')) throw new Error('Hibás XML/GPX fájl');
+        const newTracks = [];
+        const addCoords = (name, nodes) => {
+          const coords = [];
+          nodes.forEach(n => {
+            const lat = parseFloat(n.getAttribute('lat'));
+            const lon = parseFloat(n.getAttribute('lon'));
+            if (!isNaN(lat) && !isNaN(lon)) coords.push([lat, lon]);
+          });
+          if (coords.length >= 2) newTracks.push({ name: name || file.name, coords });
+        };
+        xml.querySelectorAll('trk').forEach(trk => {
+          const nm = (trk.querySelector('name') || {}).textContent || file.name;
+          trk.querySelectorAll('trkseg').forEach(seg => addCoords(nm, seg.querySelectorAll('trkpt')));
+        });
+        xml.querySelectorAll('rte').forEach(rte => {
+          const nm = (rte.querySelector('name') || {}).textContent || file.name;
+          addCoords(nm, rte.querySelectorAll('rtept'));
+        });
+        if (!newTracks.length) throw new Error('Nem találtam útvonalpontokat (<trkpt> / <rtept>) a fájlban.');
+        state.gpxTracks = state.gpxTracks.concat(newTracks);
+        saveGpxStorage();
+        // Ugrás az importált track közepére
+        const first = newTracks[0].coords;
+        let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+        first.forEach(([la, lo]) => {
+          if (la < minLat) minLat = la; if (la > maxLat) maxLat = la;
+          if (lo < minLon) minLon = lo; if (lo > maxLon) maxLon = lo;
+        });
+        state.centerLat = (minLat + maxLat) / 2;
+        state.centerLon = (minLon + maxLon) / 2;
+        state.zoom = 13;
+        renderAll();
+        renderSidebar();
+        showBanner(`GPX betöltve: ${newTracks.length} útvonal rózsaszín vonallal a térképen!`, 'info', 4500);
+      } catch (err) {
+        showBanner('GPX betöltési hiba: ' + (err.message || err), 'err', 5000);
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  };
 
   // ===== EXPORT / IMPORT =====
   function downloadText(filename, content, mime) {
@@ -1452,14 +1779,18 @@
     const wpts = state.points.map(p =>
       `  <wpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><name>${xmlEsc(p.name)}</name><desc>${xmlEsc(p.desc)}</desc></wpt>`
     ).join('\n');
+    const hikeRoutes = HIKES.map(h => {
+      const pts = h.chain.map(getPt).filter(Boolean).map(p => `<rtept lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><name>${xmlEsc(p.name)}</name></rtept>`).join('');
+      return `  <rte><name>${xmlEsc(h.title)}</name>${pts}</rte>`;
+    }).join('\n');
     const trks = state.osmTrails.filter(t => t.kind === 'hike' && t.coords.length >= 2).slice(0, 300).map((t, i) =>
       `  <trk><name>OSM osveny ${i+1}</name><trkseg>${t.coords.map(c => `<trkpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}"/>`).join('')}</trkseg></trk>`
     ).join('\n');
-    const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="CaboVerdeTupontos" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}\n${trks}\n</gpx>`;
+    const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="CaboVerdeTupontos" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}\n${hikeRoutes}\n${trks}\n</gpx>`;
     downloadText('santo_antao_sao_vicente.gpx', gpx, 'application/gpx+xml');
   };
 
-  // ===== TÉRKÉP PAN, WHEEL & IPAD KÉTUJJAS CSIPKEDÉS (PINCH ZOOM) =====
+  // ===== TÉRKÉP PAN, WHEEL & IPAD PINCH ZOOM =====
   const activePointers = new Map();
   let panning = false, panStartX = 0, panStartY = 0, startCenterWx = 0, startCenterWy = 0;
   let pinchStartDist = 0;
@@ -1555,13 +1886,20 @@
   // ===== FELSŐ GOMBOK =====
   document.getElementById('btn-list').onclick = () => sidebar.classList.toggle('open');
   document.getElementById('btn-sync').onclick = syncFromOverpass;
+  document.getElementById('btn-trails-view').onclick = fetchTrailsInView;
   document.getElementById('btn-edit').onclick = () => setEditMode(!state.editMode);
   document.getElementById('btn-connectors').onclick = () => {
     state.showConnectors = !state.showConnectors;
     const b = document.getElementById('btn-connectors');
-    b.textContent = `Vázlatos túrakapcsolat: ${state.showConnectors ? 'BE' : 'KI'}`;
+    b.textContent = `Túravonalak: ${state.showConnectors ? 'BE' : 'KI'}`;
     b.classList.toggle('active', state.showConnectors);
     renderSvg();
+  };
+  document.getElementById('btn-waymarked').onclick = () => {
+    state.showWaymarked = !state.showWaymarked;
+    document.getElementById('btn-waymarked').classList.toggle('active', state.showWaymarked);
+    renderTiles();
+    if (state.showWaymarked) showBanner('Jelzett túraút-réteg (Waymarked Trails) bekapcsolva – ez közvetlen térképcsempe, Overpass API nélkül.', 'info', 4000);
   };
 
   function setLayer(layer) {
@@ -1614,8 +1952,11 @@
 
   requestAnimationFrame(() => {
     measure();
-    openPopup('cruzinha');
-    setTimeout(syncFromOverpass, 250);
+    // Csak akkor indítjuk automatikusan, ha még egyetlen OSM pont sincs gyorsítótárban
+    const hasOsm = state.points.some(p => p.source === 'osm');
+    if (!hasOsm) {
+      setTimeout(syncFromOverpass, 800);
+    }
   });
 })();
 </script>
